@@ -1,0 +1,374 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated learner profile, daily goals, and starter-pack seed state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Learner display name."
+        },
+        "dailyWordGoal": {
+          "type": "integer",
+          "description": "Target Korean vocabulary words per day (1-200)."
+        },
+        "dailyQuestionGoal": {
+          "type": "integer",
+          "description": "Target practice questions per day (1-200)."
+        },
+        "todayQuestionsDone": {
+          "type": "integer",
+          "description": "Questions answered on lastActivityDate."
+        },
+        "todayWordsDone": {
+          "type": "integer",
+          "description": "Vocabulary words reviewed on lastActivityDate."
+        },
+        "lastActivityDate": {
+          "type": "string",
+          "description": "ISO date string YYYY-MM-DD for daily goal resets."
+        },
+        "seedVersion": {
+          "type": "integer",
+          "description": "Version of starter EPS-TOPIK practice pack seeded into user workspace."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "dailyWordGoal",
+        "dailyQuestionGoal",
+        "seedVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamCategory": {
+      "title": "ExamCategory",
+      "description": "Exam and learning category metadata managed in the Admin Dashboard.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Stable category key (e.g., vocab, grammar, reading, listening)."
+        },
+        "nameKm": {
+          "type": "string",
+          "description": "Khmer display name."
+        },
+        "nameKo": {
+          "type": "string",
+          "description": "Korean display name."
+        },
+        "descriptionKm": {
+          "type": "string",
+          "description": "Short Khmer description."
+        },
+        "iconKey": {
+          "type": "string",
+          "description": "Icon identifier (book, grammar, reading, listening, briefcase, safety, star)."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display ordering index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "slug",
+        "nameKm",
+        "nameKo",
+        "iconKey",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamQuestion": {
+      "title": "ExamQuestion",
+      "description": "Unofficial EPS-TOPIK-style multiple choice question with Khmer explanation and optional listening/image media.",
+      "type": "object",
+      "properties": {
+        "categorySlug": {
+          "type": "string",
+          "description": "Category slug matching an ExamCategory."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED"],
+          "description": "Difficulty level."
+        },
+        "promptKo": {
+          "type": "string",
+          "description": "Question stem or passage in Korean."
+        },
+        "promptKm": {
+          "type": "string",
+          "description": "Question instruction or prompt in Khmer."
+        },
+        "options": {
+          "type": "array",
+          "description": "Exactly 4 answer choices (A, B, C, D)."
+        },
+        "correctIndex": {
+          "type": "integer",
+          "description": "Zero-based index (0-3) of the correct option before shuffling."
+        },
+        "explanationKm": {
+          "type": "string",
+          "description": "Detailed answer explanation in Khmer."
+        },
+        "audioTextKo": {
+          "type": "string",
+          "description": "Korean script spoken via TextToSpeech for listening practice."
+        },
+        "audioUri": {
+          "type": "string",
+          "description": "Optional local media path for uploaded listening audio."
+        },
+        "imageUri": {
+          "type": "string",
+          "description": "Optional local media path for uploaded question image."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "categorySlug",
+        "difficulty",
+        "promptKo",
+        "promptKm",
+        "options",
+        "correctIndex",
+        "explanationKm",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VocabItem": {
+      "title": "VocabItem",
+      "description": "Korean-Khmer vocabulary entry with pronunciation and example sentence.",
+      "type": "object",
+      "properties": {
+        "korean": {
+          "type": "string",
+          "description": "Korean vocabulary word or phrase."
+        },
+        "khmer": {
+          "type": "string",
+          "description": "Khmer meaning translation."
+        },
+        "romanization": {
+          "type": "string",
+          "description": "Romanized pronunciation guide."
+        },
+        "pronunciationKm": {
+          "type": "string",
+          "description": "Approximate Khmer pronunciation hint."
+        },
+        "exampleKo": {
+          "type": "string",
+          "description": "Example sentence in Korean."
+        },
+        "exampleKm": {
+          "type": "string",
+          "description": "Example sentence translation in Khmer."
+        },
+        "topic": {
+          "type": "string",
+          "description": "Topic tag (e.g., ការងារ, សុវត្ថិភាព, ជីវិតប្រចាំថ្ងៃ, លេខ)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "korean",
+        "khmer",
+        "romanization",
+        "exampleKo",
+        "exampleKm",
+        "topic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VocabProgress": {
+      "title": "VocabProgress",
+      "description": "Per-word bookmark (favorite) and mastery state for the learner.",
+      "type": "object",
+      "properties": {
+        "vocabId": {
+          "type": "string",
+          "description": "Document ID of the associated VocabItem."
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether the word is bookmarked."
+        },
+        "learned": {
+          "type": "boolean",
+          "description": "Whether the learner marked the word as mastered."
+        },
+        "reviewCount": {
+          "type": "integer",
+          "description": "Number of times reviewed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "vocabId",
+        "favorite",
+        "learned",
+        "reviewCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamResult": {
+      "title": "ExamResult",
+      "description": "Completed exam or practice test summary for dashboard analytics and history.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["MOCK", "DAILY", "RANDOM", "CATEGORY"],
+          "description": "Exam mode used."
+        },
+        "titleKm": {
+          "type": "string",
+          "description": "Khmer test label."
+        },
+        "categoryFilter": {
+          "type": "string",
+          "description": "Category slug if mode is CATEGORY, or 'all'."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of questions in the exam."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of correct answers."
+        },
+        "percentage": {
+          "type": "integer",
+          "description": "Score percentage 0-100."
+        },
+        "elapsedSeconds": {
+          "type": "integer",
+          "description": "Time spent in seconds."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Allowed countdown timer in seconds."
+        },
+        "categoryCorrect": {
+          "type": "object",
+          "description": "Map of category slug -> number of correct answers."
+        },
+        "categoryTotal": {
+          "type": "object",
+          "description": "Map of category slug -> total questions answered."
+        },
+        "wrongQuestionIds": {
+          "type": "array",
+          "description": "Bounded list of up to 40 question IDs answered incorrectly."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Completion timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "mode",
+        "titleKm",
+        "categoryFilter",
+        "totalQuestions",
+        "correctCount",
+        "percentage",
+        "elapsedSeconds",
+        "durationSeconds",
+        "categoryCorrect",
+        "categoryTotal",
+        "wrongQuestionIds",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and daily learning goals."
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ExamCategory" },
+      "description": "User-owned exam categories."
+    },
+    "/users/{userId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/ExamQuestion" },
+      "description": "User-owned EPS-TOPIK practice question bank."
+    },
+    "/users/{userId}/vocabulary/{vocabId}": {
+      "schema": { "$ref": "#/entities/VocabItem" },
+      "description": "User-owned Korean-Khmer vocabulary deck."
+    },
+    "/users/{userId}/vocabProgress/{vocabId}": {
+      "schema": { "$ref": "#/entities/VocabProgress" },
+      "description": "User favorites and mastery progress per vocabulary word."
+    },
+    "/users/{userId}/examResults/{resultId}": {
+      "schema": { "$ref": "#/entities/ExamResult" },
+      "description": "Completed exam history and topic accuracy metrics."
+    }
+  }
+}

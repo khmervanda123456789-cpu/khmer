@@ -1,0 +1,6 @@
+{
+  "name": "EPS-TOPIK UBT",
+  "description": "Khmer-first EPS-TOPIK UBT Korean practice exam with bar graphs, picture questions, shuffled choices, timer, score ring review, and AI admin question assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

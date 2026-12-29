@@ -1,0 +1,223 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validators ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.dailyWordGoal is int && data.dailyWordGoal >= 1 && data.dailyWordGoal <= 200 &&
+        data.dailyQuestionGoal is int && data.dailyQuestionGoal >= 1 && data.dailyQuestionGoal <= 200 &&
+        data.seedVersion is int && data.seedVersion >= 0 && data.seedVersion <= 100 &&
+        (!('todayQuestionsDone' in data) || (data.todayQuestionsDone is int && data.todayQuestionsDone >= 0 && data.todayQuestionsDone <= 5000)) &&
+        (!('todayWordsDone' in data) || (data.todayWordsDone is int && data.todayWordsDone >= 0 && data.todayWordsDone <= 5000)) &&
+        (!('lastActivityDate' in data) || (data.lastActivityDate is string && data.lastActivityDate.size() <= 20)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCategory(data) {
+      return data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 50 && data.slug.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.nameKm is string && data.nameKm.size() >= 1 && data.nameKm.size() <= 100 &&
+        data.nameKo is string && data.nameKo.size() >= 1 && data.nameKo.size() <= 80 &&
+        (!('descriptionKm' in data) || data.descriptionKm == null || (data.descriptionKm is string && data.descriptionKm.size() <= 300)) &&
+        data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 40 &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuestion(data) {
+      return data.categorySlug is string && data.categorySlug.size() >= 1 && data.categorySlug.size() <= 50 &&
+        data.difficulty in ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] &&
+        data.promptKo is string && data.promptKo.size() <= 2000 &&
+        data.promptKm is string && data.promptKm.size() >= 1 && data.promptKm.size() <= 1000 &&
+        data.options is list && data.options.size() == 4 &&
+        data.options[0] is string && data.options[0].size() <= 300 &&
+        data.options[1] is string && data.options[1].size() <= 300 &&
+        data.options[2] is string && data.options[2].size() <= 300 &&
+        data.options[3] is string && data.options[3].size() <= 300 &&
+        data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+        data.explanationKm is string && data.explanationKm.size() >= 1 && data.explanationKm.size() <= 1500 &&
+        (!('audioTextKo' in data) || data.audioTextKo == null || (data.audioTextKo is string && data.audioTextKo.size() <= 1500)) &&
+        (!('audioUri' in data) || data.audioUri == null || (data.audioUri is string && data.audioUri.size() <= 500)) &&
+        (!('imageUri' in data) || data.imageUri == null || (data.imageUri is string && data.imageUri.size() <= 500)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVocab(data) {
+      return data.korean is string && data.korean.size() >= 1 && data.korean.size() <= 120 &&
+        data.khmer is string && data.khmer.size() >= 1 && data.khmer.size() <= 200 &&
+        data.romanization is string && data.romanization.size() <= 200 &&
+        (!('pronunciationKm' in data) || data.pronunciationKm == null || (data.pronunciationKm is string && data.pronunciationKm.size() <= 200)) &&
+        data.exampleKo is string && data.exampleKo.size() <= 500 &&
+        data.exampleKm is string && data.exampleKm.size() <= 500 &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 80 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVocabProgress(data, vocabId) {
+      return data.vocabId is string && data.vocabId == vocabId &&
+        data.favorite is bool &&
+        data.learned is bool &&
+        data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 100000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExamResult(data) {
+      return data.mode in ['MOCK', 'DAILY', 'RANDOM', 'CATEGORY'] &&
+        data.titleKm is string && data.titleKm.size() >= 1 && data.titleKm.size() <= 160 &&
+        data.categoryFilter is string && data.categoryFilter.size() >= 1 && data.categoryFilter.size() <= 50 &&
+        data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 100 &&
+        data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.totalQuestions &&
+        data.percentage is int && data.percentage >= 0 && data.percentage <= 100 &&
+        data.elapsedSeconds is int && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 14400 &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 14400 &&
+        data.categoryCorrect is map && data.categoryCorrect.size() <= 30 &&
+        data.categoryTotal is map && data.categoryTotal.size() <= 30 &&
+        data.wrongQuestionIds is list && data.wrongQuestionIds.size() <= 100 &&
+        (data.wrongQuestionIds.size() == 0 || data.wrongQuestionIds[0] is string) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // --- User Profile & Subcollections ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'dailyWordGoal', 'dailyQuestionGoal', 'seedVersion', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'dailyWordGoal', 'dailyQuestionGoal', 'todayQuestionsDone', 'todayWordsDone', 'lastActivityDate', 'seedVersion', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'dailyWordGoal', 'dailyQuestionGoal', 'todayQuestionsDone', 'todayWordsDone', 'lastActivityDate', 'seedVersion', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Categories subcollection
+      match /categories/{categoryId} {
+        allow get: if isOwner(userId) && isValidId(categoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(categoryId) &&
+          incoming().keys().hasAll(['slug', 'nameKm', 'nameKo', 'iconKey', 'sortOrder', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['slug', 'nameKm', 'nameKo', 'descriptionKm', 'iconKey', 'sortOrder', 'createdAt', 'updatedAt']) &&
+          isValidCategory(incoming());
+
+        allow update: if isOwner(userId) && isValidId(categoryId) &&
+          isValidCategory(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['slug', 'nameKm', 'nameKo', 'descriptionKm', 'iconKey', 'sortOrder', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(categoryId);
+      }
+
+      // Exam questions subcollection
+      match /questions/{questionId} {
+        allow get: if isOwner(userId) && isValidId(questionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(questionId) &&
+          incoming().keys().hasAll(['categorySlug', 'difficulty', 'promptKo', 'promptKm', 'options', 'correctIndex', 'explanationKm', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['categorySlug', 'difficulty', 'promptKo', 'promptKm', 'options', 'correctIndex', 'explanationKm', 'audioTextKo', 'audioUri', 'imageUri', 'createdAt', 'updatedAt']) &&
+          isValidQuestion(incoming());
+
+        allow update: if isOwner(userId) && isValidId(questionId) &&
+          isValidQuestion(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['categorySlug', 'difficulty', 'promptKo', 'promptKm', 'options', 'correctIndex', 'explanationKm', 'audioTextKo', 'audioUri', 'imageUri', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(questionId);
+      }
+
+      // Vocabulary subcollection
+      match /vocabulary/{vocabId} {
+        allow get: if isOwner(userId) && isValidId(vocabId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(vocabId) &&
+          incoming().keys().hasAll(['korean', 'khmer', 'romanization', 'exampleKo', 'exampleKm', 'topic', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['korean', 'khmer', 'romanization', 'pronunciationKm', 'exampleKo', 'exampleKm', 'topic', 'createdAt', 'updatedAt']) &&
+          isValidVocab(incoming());
+
+        allow update: if isOwner(userId) && isValidId(vocabId) &&
+          isValidVocab(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['korean', 'khmer', 'romanization', 'pronunciationKm', 'exampleKo', 'exampleKm', 'topic', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(vocabId);
+      }
+
+      // Vocabulary favorites & mastery progress subcollection
+      match /vocabProgress/{vocabId} {
+        allow get: if isOwner(userId) && isValidId(vocabId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(vocabId) &&
+          incoming().keys().hasAll(['vocabId', 'favorite', 'learned', 'reviewCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['vocabId', 'favorite', 'learned', 'reviewCount', 'createdAt', 'updatedAt']) &&
+          isValidVocabProgress(incoming(), vocabId);
+
+        allow update: if isOwner(userId) && isValidId(vocabId) &&
+          isValidVocabProgress(incoming(), vocabId) &&
+          incoming().vocabId == existing().vocabId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['favorite', 'learned', 'reviewCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(vocabId);
+      }
+
+      // Completed exam results subcollection (immutable records)
+      match /examResults/{resultId} {
+        allow get: if isOwner(userId) && isValidId(resultId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(resultId) &&
+          incoming().keys().hasAll(['mode', 'titleKm', 'categoryFilter', 'totalQuestions', 'correctCount', 'percentage', 'elapsedSeconds', 'durationSeconds', 'categoryCorrect', 'categoryTotal', 'wrongQuestionIds', 'createdAt']) &&
+          incoming().keys().hasOnly(['mode', 'titleKm', 'categoryFilter', 'totalQuestions', 'correctCount', 'percentage', 'elapsedSeconds', 'durationSeconds', 'categoryCorrect', 'categoryTotal', 'wrongQuestionIds', 'createdAt']) &&
+          isValidExamResult(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(resultId);
+      }
+    }
+  }
+}

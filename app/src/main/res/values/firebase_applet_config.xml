@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-epstopik-05f1ec9b-f7f4-40ec-a563-936efc3c496a</string>
+    <string name="recaptcha_site_key" translatable="false">6LdEeVMuAAAAANB1CKZlF4JbYYIt8E3KZXpExF-M</string>
+</resources>
